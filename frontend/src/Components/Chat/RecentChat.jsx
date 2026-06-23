@@ -3,7 +3,17 @@ import MessageContext from "../../Contexts/MessageContext/MessageContext";
 
 const RecentChat = ({ conversation }) => {
   const otherUser = conversation.participants[0];
-  const { setSelectedUser } = useContext(MessageContext);
+  const { setSelectedUser, onlineUsers } = useContext(MessageContext);
+  const isOnline = onlineUsers.includes(conversation.participants[0]._id);
+
+  let status = "Offline";
+
+  if (isOnline) {
+    status = "Online";
+  } else if (otherUser?.lastSeen) {
+    status = `Last seen ${new Date(otherUser.lastSeen).toLocaleString()}`;
+  }
+
   return (
     <div
       onClick={() => setSelectedUser(otherUser)}
@@ -15,9 +25,25 @@ const RecentChat = ({ conversation }) => {
         </div>
 
         <div className="min-w-0 flex-1">
-          <h3 className="truncate font-medium text-gray-800">
-            {otherUser?.username}
+          <h3 className="flex items-center justify-between font-medium text-gray-800">
+            <div className="flex items-center gap-2 truncate">
+              {otherUser?.username}
+
+              <span
+                className={`h-2.5 w-2.5 rounded-full ${
+                  isOnline ? "bg-green-500" : "bg-gray-400"
+                }`}
+              ></span>
+            </div>
+
+            {conversation.unreadCount > 0 && (
+              <span className="ml-2 rounded-full bg-red-500 px-2 py-0.5 text-xs text-white">
+                {conversation.unreadCount}
+              </span>
+            )}
           </h3>
+
+          <p className="truncate text-sm text-gray-500">{status}</p>
 
           <p className="truncate text-sm text-gray-500">
             {conversation.lastMessage?.text.substring(0, 10) ||

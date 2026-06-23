@@ -5,10 +5,10 @@ import MessageContext from "../../Contexts/MessageContext/MessageContext";
 import AuthContext from "../../Contexts/AuthorizationContext/AuthContext";
 
 const ShowMessages = () => {
-  const { selectedUser, messages } = useContext(MessageContext);
+  const { selectedUser, messages, typing } = useContext(MessageContext);
   const messagesEnd = useRef(null);
   const { user } = useContext(AuthContext);
-  console.log("ShowMessages currentUser:", user);
+  // console.log("ShowMessages currentUser:", user);
 
   useEffect(() => {
     messagesEnd.current?.scrollIntoView({
@@ -43,6 +43,15 @@ const ShowMessages = () => {
 
         <div ref={messagesEnd}></div>
       </div>
+
+      {typing && (
+        <div className="p-2">
+          <div className="inline-block rounded-full bg-gray-100 px-3 py-1 text-sm italic text-gray-500">
+            Typing...
+          </div>
+        </div>
+      )}
+
       <MessageInput />
     </div>
   );

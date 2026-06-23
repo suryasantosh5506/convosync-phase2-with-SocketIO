@@ -4,8 +4,8 @@ import AuthContext from "../../Contexts/AuthorizationContext/AuthContext";
 const MessageCard = ({ message }) => {
   const { user } = useContext(AuthContext);
   const isSender = message.sender === user?._id;
-  console.log("from MessageCard", message);
-  console.log("from MessageCard", user);
+  // console.log("from MessageCard", message);
+  // console.log("from MessageCard", user);
   return (
     <div className={`mb-3 flex ${isSender ? "justify-end" : "justify-start"}`}>
       <div
@@ -25,6 +25,10 @@ const MessageCard = ({ message }) => {
             minute: "2-digit",
           })}
         </p>
+
+        {isSender && (
+          <span className="ml-2 text-xs">{message.seen ? "✓✓" : "✓"}</span>
+        )}
       </div>
     </div>
   );

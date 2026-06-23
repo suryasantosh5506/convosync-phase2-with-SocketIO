@@ -1,14 +1,28 @@
-import React, { useContext } from "react";
+import React, { useContext, useRef, useState } from "react";
 import axios from "axios";
 import MessageContext from "../../Contexts/MessageContext/MessageContext";
 import AuthContext from "../../Contexts/AuthorizationContext/AuthContext";
 import { ShowMsgContext } from "../../Contexts/ShowMessageContext/ShowMsgContextProvider";
+import SocketContext from "../../Contexts/SocketContext/SocketContext";
 
 const MessageInput = () => {
   const { text, setText, selectedUser, setMessages } =
     useContext(MessageContext);
   const { jwtToken } = useContext(AuthContext);
   const { showMsg } = useContext(ShowMsgContext);
+  const { socket } = useContext(SocketContext);
+  const typingTimeoutRef = useRef(null);
+
+  const handleChange = (e) => {
+    setText(e.target.value);
+    // console.log("Event Emitted from MessageInput.jsx");
+    socket.emit("typing", selectedUser._id);
+    clearTimeout(typingTimeoutRef.current);
+    typingTimeoutRef.current = setTimeout(() => {
+      console.log("Sending stopTyping");
+      socket.emit("stopTyping", selectedUser._id);
+    }, 1000);
+  };
 
   const handleSend = async () => {
     if (!text.trim()) {
@@ -42,7 +56,7 @@ const MessageInput = () => {
           placeholder="Type a message..."
           className="flex-1 rounded-full border border-gray-300 px-4 py-2 outline-none transition focus:border-blue-500"
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={handleChange}
           onKeyDown={(e) => {
             if (e.key === "Enter") handleSend();
           }}

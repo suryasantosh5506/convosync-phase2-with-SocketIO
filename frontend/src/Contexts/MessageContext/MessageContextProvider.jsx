@@ -7,6 +7,8 @@ const MessageContextProvider = ({ children }) => {
   const [selectedUser, setSelectedUser] = useState(null);
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState("");
+  const [onlineUsers, setOnlineUsers] = useState([]);
+  const [typing, setTyping] = useState(false);
 
   return (
     <MessageContext.Provider
@@ -21,6 +23,10 @@ const MessageContextProvider = ({ children }) => {
         setMessages,
         text,
         setText,
+        onlineUsers,
+        setOnlineUsers,
+        typing,
+        setTyping,
       }}
     >
       {children}

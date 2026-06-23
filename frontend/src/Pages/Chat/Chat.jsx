@@ -7,6 +7,10 @@ import UserCard from "../../Components/Chat/UserCard";
 import ChatWindow from "../../Components/Chat/ChatWindow";
 import ShowMessages from "../../Components/Chat/ShowMessages";
 import MessageContext from "../../Contexts/MessageContext/MessageContext";
+import SocketContext from "../../Contexts/SocketContext/SocketContext";
+import getMessages from "./getMessages";
+import getConversations from "./getConversations";
+import getUsers from "./getUsers";
 
 const Chat = () => {
   const {
@@ -20,92 +24,70 @@ const Chat = () => {
     setMessages,
     text,
     setText,
+    setOnlineUsers,
+    typing,
+    setTyping,
   } = useContext(MessageContext);
 
   const { user, jwtToken } = useContext(AuthContext);
   const { showMsg } = useContext(ShowMsgContext);
+  const { socket } = useContext(SocketContext);
 
   const [search, setSearch] = useState("");
   const [showUsers, setShowUsers] = useState(false);
 
-  console.log("Chat User:", user);
+  // console.log("Chat User:", user);
 
   useEffect(() => {
-    const getUsers = async () => {
-      try {
-        const response = await axios.get("http://localhost:3000/api/users", {
-          headers: {
-            authorization: `Bearer ${jwtToken}`,
-          },
-        });
-
-        setUsers(response.data.users || []);
-      } catch (err) {
-        showMsg(err.response?.data?.message || "Failed to load users", "error");
-      }
-    };
-
     if (jwtToken) {
-      getUsers();
+      getUsers(jwtToken, setUsers, showMsg);
     }
   }, [jwtToken]);
 
   useEffect(() => {
-    const getConversations = async () => {
-      try {
-        const response = await axios.get(
-          "http://localhost:3000/api/conversations",
-          {
-            headers: {
-              authorization: `Bearer ${jwtToken}`,
-            },
-          },
-        );
-
-        setConversations(response.data.conversations || []);
-      } catch (err) {
-        showMsg(
-          err.response?.data?.message || "Failed to load conversations",
-          "error",
-        );
-      }
-    };
-
     if (jwtToken) {
-      getConversations();
+      getConversations(jwtToken, setConversations, showMsg);
+      // console.log("Fetching conversations");
     }
   }, [jwtToken, messages]);
 
-  const getMessages = async () => {
-    try {
-      const response = await axios.get(
-        `http://localhost:3000/api/conversations/${selectedUser._id}/messages`,
-        {
-          headers: {
-            authorization: `Bearer ${jwtToken}`,
-          },
-        },
-      );
+  useEffect(() => {
+    if (!socket || !user) return;
+    socket.emit("addUser", user._id);
+    socket.on("onlineUsers", (onlineUsers) => {
+      setOnlineUsers(onlineUsers);
+    });
 
-      setMessages(response.data.messages);
-    } catch (err) {
-      showMsg(
-        err.response?.data?.message || "Failed to load messages",
-        "error",
-      );
-    }
-  };
+    socket.on("newMessage", (message) => {
+      if (message.sender === selectedUser?._id) {
+        setMessages((prev) => [...prev, message]);
+      }
+      // Refresh recent chats so the sidebar updates
+      // with the latest message even when this chat
+      // is not currently open.
+      getConversations(jwtToken, setConversations, showMsg);
+    });
+
+    socket.on("typing", () => {
+      // console.log("Typing event recieved on other User");
+      setTyping(true);
+    });
+
+    socket.on("stopTyping", () => {
+      setTyping(false);
+    });
+
+    return () => {
+      socket.off("newMessage");
+      socket.off("onlineUsers");
+      socket.off("typing");
+      socket.off("stopTyping");
+    };
+  }, [socket, user, selectedUser]);
 
   useEffect(() => {
     if (!selectedUser) return;
-
-    getMessages();
-
-    const interval = setInterval(() => {
-      getMessages();
-    }, 3000);
-
-    return () => clearInterval(interval);
+    getMessages(selectedUser, jwtToken, setMessages, showMsg);
   }, [selectedUser]);
 
   const filteredUsers = users.filter((userItem) =>

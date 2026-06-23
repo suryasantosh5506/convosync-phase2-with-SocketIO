@@ -2,7 +2,17 @@ import React, { useContext } from "react";
 import MessageContext from "../../Contexts/MessageContext/MessageContext";
 
 const UserCard = ({ user }) => {
-  const { setSelectedUser } = useContext(MessageContext);
+  const { setSelectedUser, onlineUsers } = useContext(MessageContext);
+  const isOnline = onlineUsers.includes(user._id);
+
+  let status = "Offline";
+
+  if (isOnline) {
+    status = "Online";
+  } else if (otherUser?.lastSeen) {
+    status = `Last seen ${new Date(otherUser.lastSeen).toLocaleString()}`;
+  }
+
   return (
     <div
       onClick={() => setSelectedUser(user)}
@@ -14,9 +24,17 @@ const UserCard = ({ user }) => {
         </div>
 
         <div className="min-w-0 flex-1">
-          <h3 className="truncate font-medium text-gray-800">
+          <h3 className="flex items-center gap-2 truncate font-medium text-gray-800">
             {user.username}
+
+            <span
+              className={`h-2.5 w-2.5 rounded-full ${
+                isOnline ? "bg-green-500" : "bg-gray-400"
+              }`}
+            ></span>
           </h3>
+
+          <p className="truncate text-sm text-gray-500">{status}</p>
 
           <p className="truncate text-sm text-gray-500">
             Click to start chatting

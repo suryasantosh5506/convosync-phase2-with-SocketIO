@@ -18,6 +18,7 @@ import ShowMsgContextProvider from "./Contexts/ShowMessageContext/ShowMsgContext
 import Profile from "./Pages/Profile/Profile.jsx";
 import Welcome from "./Pages/Welcome/Welcome.jsx";
 import MessageContextProvider from "./Contexts/MessageContext/MessageContextProvider.jsx";
+import SocketContextProvider from "./Contexts/SocketContext/SocketContextProvider.jsx";
 
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -41,7 +42,9 @@ createRoot(document.getElementById("root")).render(
   <AuthContextProvider>
     <ShowMsgContextProvider>
       <MessageContextProvider>
-        <RouterProvider router={router} />
+        <SocketContextProvider>
+          <RouterProvider router={router} />
+        </SocketContextProvider>
       </MessageContextProvider>
     </ShowMsgContextProvider>
   </AuthContextProvider>,

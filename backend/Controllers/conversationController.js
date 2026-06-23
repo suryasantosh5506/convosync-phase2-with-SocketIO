@@ -1,6 +1,8 @@
 const mongoose = require("mongoose");
 const Conversation = require("./../models/ConversationModel");
 const Message = require("./../models/MessageModel");
+const { getIO } = require("./../socket");
+const onlineUsers = require("./../onlineUsers");
 
 const getConversation = async (req, res) => {
   try {
@@ -90,6 +92,12 @@ const sendMessage = async (req, res) => {
     conversation.lastMessage = newMessage._id;
     await conversation.save();
 
+    const receiverSocketId = onlineUsers[receiverId];
+    const io = getIO();
+    if (receiverSocketId) {
+      io.to(receiverSocketId).emit("newMessage", newMessage);
+    }
+
     return res.status(201).json({
       message: "Message sent successfully",
       newMessage,
@@ -130,6 +138,11 @@ const getMessages = async (req, res) => {
       });
     }
 
+    await Message.updateMany(
+      { conversation: conversation._id, sender: receiverId, seen: false },
+      { seen: true },
+    );
+
     const messages = await Message.find({
       conversation: conversation._id,
     }).sort({ createdAt: 1 });
@@ -153,13 +166,29 @@ const getRecentChats = async (req, res) => {
       .populate("lastMessage")
       .sort({ updatedAt: -1 });
 
-    conversations = conversations.map((conversation) => ({
-      ...conversation.toObject(),
+    conversations = await Promise.all(
+      conversations.map(async (conversation) => {
+        const otherUser = conversation.participants.find(
+          (participant) => participant._id.toString() !== req.user,
+        );
 
-      participants: conversation.participants.filter(
-        (participant) => participant._id.toString() !== req.user,
-      ),
-    }));
+        const unreadCount = await Message.countDocuments({
+          conversation: conversation._id,
+          sender: otherUser._id,
+          seen: false,
+        });
+
+        conversation = { ...conversation.toObject() };
+
+        conversation = {
+          ...conversation,
+          participants: [otherUser],
+          unreadCount,
+        };
+
+        return conversation;
+      }),
+    );
 
     return res.status(200).json({
       conversations,
